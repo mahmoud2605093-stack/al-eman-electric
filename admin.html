@@ -2,13 +2,12 @@
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <title>لوحة إدارة المنتجات الشاملة</title>
+    <title>لوحة إدارة المنتجات الأونلاين</title>
     <style>
         body { font-family: Arial, sans-serif; background: #f4f4f4; padding: 20px; text-align: center; }
         .box { max-width: 600px; margin: auto; background: white; padding: 25px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
         input, select, button { width: 100%; padding: 10px; margin: 8px 0; border-radius: 5px; border: 1px solid #ccc; box-sizing: border-box; font-size: 15px; }
         .save-btn { background: #28a745; color: white; font-weight: bold; border: none; cursor: pointer; }
-        .save-btn:hover { background: #218838; }
         .item-row { display: flex; justify-content: space-between; align-items: center; background: #f9f9f9; border: 1px solid #ddd; padding: 10px; margin-top: 10px; border-radius: 5px; }
         .actions { display: flex; gap: 5px; }
         .edit-btn { background: #ffc107; color: #000; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; width: auto; margin: 0; }
@@ -24,139 +23,137 @@
 </div>
 
 <div class="box" id="admin-panel" style="display:none;">
-    <h2 id="form-title">إضافة صنف جديد</h2>
+    <h2 id="form-title">إضافة صنف جديد (أونلاين)</h2>
     
-    <select id="category" onchange="showSaved()">
-        <option value="lighting">قسم الإضاءة</option>
-        <option value="wires">قسم الأسلاك</option>
-        <option value="small_items">قسم الرفايع</option>
-        <option value="accessories">قسم الإكسسوارات</option>
-        <option value="led_profile">قسم ليد بروفايل</option>
+    <select id="category" onchange="loadItems()">
+        <optgroup label="أصناف الإضاءة">
+            <option value="led_bulbs">لمبات ليد</option>
+            <option value="spotlights">سبوت لايت</option>
+            <option value="floodlights">كشافات واجهة ليد</option>
+            <option value="updown">أب داون</option>
+            <option value="led_strip">لفات خرطوم الليد</option>
+            <option value="lighting">قسم الإضاءة العام</option>
+        </optgroup>
+        <optgroup label="الأقسام الرئيسية">
+            <option value="wires">قسم الأسلاك</option>
+            <option value="small_items">قسم الرفايع</option>
+            <option value="accessories">قسم الإكسسوارات</option>
+            <option value="led_profile">قسم ليد بروفايل</option>
+            <option value="pipes_tracks">قسم المواسير والتراكات</option>
+            <option value="panels">قسم لوحات الكهرباء</option>
+        </optgroup>
     </select>
 
-    <input type="hidden" id="edit-index" value="-1">
+    <input type="hidden" id="edit-id" value="">
     <input type="text" id="prod-name" placeholder="اسم الصنف">
+    <input type="text" id="prod-price" placeholder="السعر (اختياري - مثال: 150 جنيه)">
     <input type="text" id="prod-desc" placeholder="وصف الصنف (اختياري)">
-    <input type="text" id="prod-img" placeholder="مسار الصورة (مثال: images/lamp img.webp)">
+    <input type="text" id="prod-img" placeholder="مسار الصورة (اختياري - مثال: images/lamp img.webp)">
     
-    <button class="save-btn" id="submit-btn" onclick="saveProduct()">+ إضافة الصنف</button>
+    <button class="save-btn" id="submit-btn" onclick="saveProduct()">+ حفظ ونشر على الموقع</button>
     <button id="cancel-btn" onclick="resetForm()" style="display:none; background:#6c757d; color:white; border:none;">إلغاء التعديل</button>
 
     <hr style="margin: 20px 0;">
-    <h3>الأصناف الموجودة في هذا القسم:</h3>
-    <div id="saved-list"></div>
-    <br>
-    <a href="products.html" style="color: #0056b3; font-weight: bold;">الذهاب لصفحة الأقسام لرؤية التعديلات ←</a>
+    <h3>الأصناف المنشورة حالياً:</h3>
+    <div id="saved-list">جاري التحميل...</div>
 </div>
 
 <script>
-    // الأصناف الافتراضية لقسم الإضاءة (تُحفظ تلقائياً أول مرة علشان تقدر تعدلها أو تحذفها)
-    const defaultLighting = [
-        { name: "لمبات ليد", desc: "جميع القدرات أبيض وورم", img: "images/lamp img.webp" },
-        { name: "سبوت لايت", desc: "سبوتات غاطس ولطش", img: "images/spot img.jpg" },
-        { name: "كشافات واجهة ليد", desc: "كشافات خارجية وداخلية", img: "images/WhatsApp Image 2026-02-16 at 3.09.16 PM.jpeg" },
-        { name: "أب داون", desc: "إضاءة ديكورية للحوائط", img: "images/updown.jpeg" },
-        { name: "لفات خرطوم الليد", desc: "ألوان متعددة ومرونة عالية", img: "images/WhatsApp Image 2026-02-16 at 3.15.31 PM.jpeg" }
-    ];
-
-    if (!localStorage.getItem('products_lighting')) {
-        localStorage.setItem('products_lighting', JSON.stringify(defaultLighting));
-    }
+    const DB_URL = "https://" + "al-eman-group-default-rtdb" + ".firebaseio.com";
 
     function checkPass() {
         if(document.getElementById('pass').value === "1234") {
             document.getElementById('login-box').style.display = 'none';
             document.getElementById('admin-panel').style.display = 'block';
-            showSaved();
+            loadItems();
         } else {
             alert("كلمة السر غلط!");
         }
     }
 
-    function getStorageKey() {
-        return 'products_' + document.getElementById('category').value;
-    }
+    async function loadItems() {
+        resetForm();
+        const cat = document.getElementById('category').value;
+        const list = document.getElementById('saved-list');
+        list.innerHTML = "جاري تحميل الأصناف...";
 
-    function saveProduct() {
-        let name = document.getElementById('prod-name').value;
-        let desc = document.getElementById('prod-desc').value;
-        let img = document.getElementById('prod-img').value;
-        let editIndex = parseInt(document.getElementById('edit-index').value);
+        const res = await fetch(`${DB_URL}/${cat}.json`);
+        const data = await res.json();
+        list.innerHTML = "";
 
-       if(!name) { alert("اكتب اسم الصنف!"); return; }
-
-        let key = getStorageKey();
-        let items = JSON.parse(localStorage.getItem(key)) || [];
-
-        if (editIndex === -1) {
-            items.push({ name: name, desc: desc, img: img });
-            alert("تمت إضافة الصنف!");
-        } else {
-            items[editIndex] = { name: name, desc: desc, img: img };
-            alert("تم حفظ التعديل!");
+        if (!data) {
+            list.innerHTML = '<p style="color:#777;">لا توجد أصناف منشورة في هذا القسم بعد.</p>';
+            return;
         }
 
-        localStorage.setItem(key, JSON.stringify(items));
-        resetForm();
-        showSaved();
-    }
-
-    function editProduct(index) {
-        let key = getStorageKey();
-        let items = JSON.parse(localStorage.getItem(key)) || [];
-        let item = items[index];
-
-        document.getElementById('prod-name').value = item.name;
-        document.getElementById('prod-desc').value = item.desc || '';
-        document.getElementById('prod-img').value = item.img;
-        document.getElementById('edit-index').value = index;
-
-        document.getElementById('form-title').innerText = "تعديل الصنف: " + item.name;
-        document.getElementById('submit-btn').innerText = "حفظ التعديل";
-        document.getElementById('cancel-btn').style.display = "block";
-        window.scrollTo(0, 0);
-    }
-
-    function deleteProduct(index) {
-        if(!confirm("متأكد إنك عايز تحذف الصنف ده؟")) return;
-        let key = getStorageKey();
-        let items = JSON.parse(localStorage.getItem(key)) || [];
-        items.splice(index, 1);
-        localStorage.setItem(key, JSON.stringify(items));
-        showSaved();
-    }
-
-    function resetForm() {
-        document.getElementById('prod-name').value = '';
-        document.getElementById('prod-desc').value = '';
-        document.getElementById('prod-img').value = '';
-        document.getElementById('edit-index').value = '-1';
-        document.getElementById('form-title').innerText = "إضافة صنف جديد";
-        document.getElementById('submit-btn').innerText = "+ إضافة الصنف";
-        document.getElementById('cancel-btn').style.display = "none";
-    }
-
-    function showSaved() {
-        resetForm();
-        let key = getStorageKey();
-        let items = JSON.parse(localStorage.getItem(key)) || [];
-        let list = document.getElementById('saved-list');
-        list.innerHTML = items.length === 0 ? '<p style="color:#777;">لا توجد أصناف في هذا القسم بعد.</p>' : '';
-        
-        items.forEach((item, index) => {
+        Object.keys(data).forEach(id => {
+            const item = data[id];
             list.innerHTML += `
                 <div class="item-row">
                     <div style="text-align:right;">
-                        <strong>${item.name}</strong><br>
+                        <strong>${item.name}</strong> ${item.price ? `<span style="color:#d97706; font-weight:bold;">(${item.price})</span>` : ''}<br>
                         <small style="color:#666;">${item.desc || ''}</small>
                     </div>
                     <div class="actions">
-                        <button class="edit-btn" onclick="editProduct(${index})">تعديل</button>
-                        <button class="del-btn" onclick="deleteProduct(${index})">حذف</button>
+                        <button class="edit-btn" onclick="editProduct('${id}', '${item.name}', '${item.price || ''}', '${item.desc || ''}', '${item.img || ''}')">تعديل</button>
+                        <button class="del-btn" onclick="deleteProduct('${id}')">حذف</button>
                     </div>
                 </div>
             `;
         });
+    }
+
+    async function saveProduct() {
+        const cat = document.getElementById('category').value;
+        const name = document.getElementById('prod-name').value;
+        const price = document.getElementById('prod-price').value;
+        const desc = document.getElementById('prod-desc').value;
+        const img = document.getElementById('prod-img').value;
+        const editId = document.getElementById('edit-id').value;
+
+        if(!name) { alert("اكتب اسم الصنف!"); return; }
+
+        const productData = { name, price, desc, img };
+
+        if (editId === "") {
+            await fetch(`${DB_URL}/${cat}.json`, { method: 'POST', body: JSON.stringify(productData) });
+            alert("تم النشر على الموقع فوراً!");
+        } else {
+            await fetch(`${DB_URL}/${cat}/${editId}.json`, { method: 'PUT', body: JSON.stringify(productData) });
+            alert("تم تحديث الصنف على الموقع!");
+        }
+
+        loadItems();
+    }
+
+    function editProduct(id, name, price, desc, img) {
+        document.getElementById('edit-id').value = id;
+        document.getElementById('prod-name').value = name;
+        document.getElementById('prod-price').value = price;
+        document.getElementById('prod-desc').value = desc;
+        document.getElementById('prod-img').value = img;
+        document.getElementById('form-title').innerText = "تعديل الصنف: " + name;
+        document.getElementById('submit-btn').innerText = "حفظ التعديل ونشره";
+        document.getElementById('cancel-btn').style.display = "block";
+        window.scrollTo(0, 0);
+    }
+
+    async function deleteProduct(id) {
+        if(!confirm("متأكد إنك عايز تحذف الصنف ده من الموقع؟")) return;
+        const cat = document.getElementById('category').value;
+        await fetch(`${DB_URL}/${cat}/${id}.json`, { method: 'DELETE' });
+        loadItems();
+    }
+
+    function resetForm() {
+        document.getElementById('edit-id').value = '';
+        document.getElementById('prod-name').value = '';
+        document.getElementById('prod-price').value = '';
+        document.getElementById('prod-desc').value = '';
+        document.getElementById('prod-img').value = '';
+        document.getElementById('form-title').innerText = "إضافة صنف جديد (أونلاين)";
+        document.getElementById('submit-btn').innerText = "+ حفظ ونشر على الموقع";
+        document.getElementById('cancel-btn').style.display = "none";
     }
 </script>
 </body>
