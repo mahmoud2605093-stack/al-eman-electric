@@ -23,7 +23,7 @@
 
 <div class="box" id="login-box">
     <h2>تسجيل دخول الإدارة</h2>
-    <input type="password" id="pass" placeholder="اكتب كلمة السر (1234)">
+    <input type="password" id="pass" placeholder="اكتب كلمة السر (0000)">
     <button class="save-btn" onclick="checkPass()">دخول</button>
 </div>
 
@@ -79,7 +79,7 @@
     let currentItems = {};
 
     function checkPass() {
-        if(document.getElementById('pass').value === "1234") {
+        if(document.getElementById('pass').value === "0000") {
             document.getElementById('login-box').style.display = 'none';
             document.getElementById('admin-panel').style.display = 'block';
             loadItems();
