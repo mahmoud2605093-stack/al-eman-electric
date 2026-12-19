@@ -44,11 +44,6 @@ function removeFromCart(index) {
     updateCartUI();
 }
 
-function toggleCart() {
-    const modal = document.getElementById('cart-modal');
-    modal.style.display = modal.style.display === 'flex' ? 'none' : 'flex';
-}
-
 function updateCartUI() {
     const countSpan = document.getElementById('cart-count');
     const itemsDiv = document.getElementById('cart-items');

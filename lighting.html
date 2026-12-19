@@ -65,15 +65,51 @@
             color: #555;
             font-size: 14px;
         }
+        .search-box {
+    max-width: 420px;
+    margin: 0 auto 25px;
+}
+
+#sectionSearch {
+    width: 100%;
+    padding: 12px 15px;
+    font-size: 16px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+    outline: none;
+    box-sizing: border-box;
+}
+
+#sectionSearch:focus {
+    border-color: #d97706;
+}
+
+#noResults {
+    display: none;
+    margin-top: 12px;
+    color: #555;
+    font-size: 15px;
+}
     </style>
 </head>
 <body>
 
-    <header>
-        <a href="products.html">العودة للأقسام</a>
-        <h2>AlEman Group</h2>
-    </header>
-
+   <header>
+    <a href="products.html">العودة للأقسام</a>
+    <div style="display: flex; align-items: center; gap: 10px;">
+        <img src="images/logo.jpeg" alt="لوجو AlEman Group" style="height: 45px; width: auto;">
+        <h2 style="margin: 0;">AlEman Group</h2>
+    </div>
+</header>
+<div class="search-box">
+    <input
+        type="text"
+        id="sectionSearch"
+        placeholder="ابحث عن صنف داخل قسم الإضاءة..."
+        oninput="filterProducts()"
+    >
+    <p id="noResults">لا توجد أصناف مطابقة لبحثك.</p>
+</div>
   <div class="cards">
             <!-- 1. لمبات ليد -->
             <a href="led-bulbs.html" style="text-decoration: none; color: inherit;">
@@ -137,6 +173,32 @@
                 });
             });
     </script>
+<script>
+    function normalizeArabic(text) {
+        return text
+            .toLowerCase()
+            .trim()
+            .replace(/[أإآ]/g, "ا")
+            .replace(/ة/g, "ه")
+            .replace(/ى/g, "ي")
+            .replace(/[\u064B-\u065F]/g, "");
+    }
 
+    function filterProducts() {
+        const query = normalizeArabic(document.getElementById("sectionSearch").value);
+        const cards = document.querySelectorAll(".card");
+        let visibleCount = 0;
+
+        cards.forEach((card) => {
+            const content = normalizeArabic(card.innerText);
+            const match = content.includes(query);
+            card.style.display = match ? "" : "none";
+            if (match) visibleCount++;
+        });
+
+        const noResults = document.getElementById("noResults");
+        noResults.style.display = visibleCount === 0 ? "block" : "none";
+    }
+</script>
 </body>
 </html>
