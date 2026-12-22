@@ -83,3 +83,9 @@ function sendWhatsAppOrder() {
  const baseUrl = ["https:/", "wa.me", WHATSAPP_NUMBER].join("/");
 window.open(baseUrl + "?text=" + message, '_blank');
 }
+function toggleCart() {
+    const modal = document.getElementById('cart-modal');
+    if (!modal) return;
+    const isHidden = window.getComputedStyle(modal).display === 'none';
+    modal.style.display = isHidden ? 'flex' : 'none';
+}
